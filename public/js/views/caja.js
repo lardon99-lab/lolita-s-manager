@@ -1,4 +1,25 @@
 (() => {
+    async function openCountDrawer(trigger) {
+        const branch = trigger.dataset.countDrawerBranch;
+        trigger.removeAttribute('data-count-drawer-branch');
+        let guidance;
+        try {
+            const sent = await window.PosPrinter.openDrawer(branch, 'Lolitas - Inicio de corte de caja');
+            if (sent) return;
+            guidance = 'Habilita la gaveta de esta sucursal en Registrar venta → Impresora y gaveta.';
+        } catch (error) {
+            guidance = 'No se confirmó la apertura de la gaveta. ' + error.message;
+        }
+        const warning = document.createElement('div');
+        warning.className = 'alert alert-warning';
+        warning.setAttribute('role', 'alert');
+        warning.textContent = 'El conteo está iniciado. ' + guidance;
+        trigger.after(warning);
+    }
+
+    const drawer = document.querySelector('[data-count-drawer-branch]');
+    if (drawer) void openCountDrawer(drawer);
+
     const form = document.querySelector('[data-cash-expected]');
     if (!form) return;
 

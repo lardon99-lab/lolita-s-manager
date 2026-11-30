@@ -43,6 +43,11 @@ final class CajaController
 
         $flash = $_SESSION['cash_flash'] ?? null;
         unset($_SESSION['cash_flash']);
+        $canClose = $branch && Auth::canAccessBranch($branchId, 'cash.close');
+        $drawer = $flash['drawer'] ?? null;
+        $openDrawer = $canClose && $requested === null && $session
+            && $session['estado'] === 'En conteo'
+            && $drawer === ['branch' => $branchId, 'id' => (int) $session['id_caja']];
         $now = CashDrawerSession::now();
         $today = $now->format('Y-m-d');
         return [
@@ -52,7 +57,8 @@ final class CajaController
             'session' => $session,
             'history' => $branch ? $this->closing->history($branchId) : [],
             'flash' => $flash,
-            'canClose' => $branch && Auth::canAccessBranch($branchId, 'cash.close'),
+            'canClose' => $canClose,
+            'openDrawer' => $openDrawer,
             'canOpen' => $branch && $branch['estado'] === 'Activa' && $requested === null
                 && (!$latest || $latest['estado'] === 'Cerrada'),
             'today' => $today,
@@ -70,6 +76,9 @@ final class CajaController
         try {
             $message = $this->closing->change($action, $branch, (int) $_SESSION['id_usuario'], $_POST);
             $_SESSION['cash_flash'] = ['type' => 'success', 'message' => $message];
+            if ($action === 'contar') {
+                $_SESSION['cash_flash']['drawer'] = ['branch' => $branch, 'id' => $id];
+            }
         } catch (InvalidArgumentException $error) {
             $_SESSION['cash_flash'] = [
                 'type' => 'danger', 'message' => $error->getMessage(), 'id' => $id,

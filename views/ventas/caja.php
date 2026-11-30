@@ -46,7 +46,9 @@ $cashFields = static function (string $operation) use ($branchId, $folio): void 
     </header>
 
     <?php if ($flash): ?>
-        <div class="alert alert-<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></div>
+        <div class="alert alert-<?= e($flash['type']) ?>" role="status"<?= $openDrawer ? ' data-count-drawer-branch="' . (int) $branchId . '"' : '' ?>>
+            <?= e($flash['message']) ?>
+        </div>
     <?php endif; ?>
 
     <?php if (!$branch): ?>

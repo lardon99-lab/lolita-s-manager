@@ -225,11 +225,11 @@
         await sendTicket(config.printer, orderTicketText(ticket, config.columns), 'Lolitas - Pedido ' + ticket.id);
     }
 
-    async function openDrawer(branch) {
+    async function openDrawer(branch, jobName = 'Lolitas - Cobro en efectivo de pedido') {
         const config = settings(branch);
-        if (config?.drawer === true) {
-            await send(config.printer, drawerPulse, 'Lolitas - Cobro en efectivo de pedido');
-        }
+        if (config?.drawer !== true) return false;
+        await send(config.printer, drawerPulse, jobName);
+        return true;
     }
 
     function testPrint(printer, width) {
