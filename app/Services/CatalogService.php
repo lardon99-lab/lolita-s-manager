@@ -16,7 +16,7 @@ final class CatalogService
     {
         Auth::requirePermission('products.manage');
         $products = $this->db->query(
-            "SELECT p.id_producto, p.nombre_producto, p.descripcion, p.precio_base, p.dias_vida_util, p.estado,
+            "SELECT p.id_producto, p.nombre_producto, p.tipo_producto, p.descripcion, p.precio_base, p.dias_vida_util, p.estado,
                     p.id_categoria, c.nombre_categoria,
                     GROUP_CONCAT(DISTINCT ps.id_sucursal ORDER BY ps.id_sucursal) AS branch_ids,
                     GROUP_CONCAT(DISTINCT s.nombre_sucursal ORDER BY s.nombre_sucursal SEPARATOR ', ') AS sucursales,
@@ -29,6 +29,17 @@ final class CatalogService
              ORDER BY p.nombre_producto"
         )->fetchAll(PDO::FETCH_ASSOC);
         $products = array_values(array_filter($products, fn (array $product): bool => $this->canManageBranches($this->ids($product['branch_ids'] ?? ''))));
+        $products = array_map(function (array $product): array {
+            $details = $this->cakeDetails($product);
+            if ($details !== null) {
+                $product['descripcion'] = $details['descripcion_general'] ?? '';
+                $product['porciones_minimas'] = $details['porciones_minimas'] ?? null;
+                $product['porciones_maximas'] = $details['porciones_maximas'] ?? null;
+                $product['forma'] = $details['forma'] ?? null;
+                $product['tamano'] = $details['tamano'] ?? null;
+            }
+            return $product;
+        }, $products);
         $categories = $this->db->query('SELECT id_categoria, nombre_categoria, estado FROM categorias ORDER BY nombre_categoria')->fetchAll(PDO::FETCH_ASSOC);
         $supplies = $this->db->query(
             "SELECT i.id_insumo, i.codigo, i.nombre, i.tipo_uso,
@@ -55,9 +66,26 @@ final class CatalogService
         $category = $this->db->prepare("SELECT 1 FROM categorias WHERE id_categoria = ? AND estado = 'Activo'");
         $category->execute([$categoryId]);
         if (!$category->fetchColumn()) throw new InvalidArgumentException('La categoria no existe o esta inactiva.');
+
+        $current = $this->db->prepare('SELECT tipo_producto, descripcion FROM productos WHERE id_producto = ?');
+        $current->execute([$id]);
+        $details = $this->cakeDetails($current->fetch(PDO::FETCH_ASSOC) ?: []);
+        if ($details !== null) {
+            $details['descripcion_general'] = $description;
+            $description = json_encode($details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        }
+
         $stmt = $this->db->prepare('UPDATE productos SET id_categoria = ?, nombre_producto = ?, descripcion = ?, precio_base = ?, dias_vida_util = ? WHERE id_producto = ?');
         $stmt->execute([$categoryId, $name, $description !== '' ? $description : null, $price, $shelfLife, $id]);
         return $id;
+    }
+
+    private function cakeDetails(array $product): ?array
+    {
+        if (($product['tipo_producto'] ?? null) !== 'pastel') return null;
+
+        $details = json_decode((string) ($product['descripcion'] ?? ''), true);
+        return is_array($details) && ($details['tipo_producto'] ?? null) === 'pastel' ? $details : null;
     }
 
     public function setProductState(array $input): int

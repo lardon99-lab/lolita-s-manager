@@ -501,12 +501,25 @@
                         <h6 class="fw-bold mb-3"><i class="fa-solid fa-cake-candles me-2 text-primary"></i>Detalles para pasteles</h6>
                         <div class="row g-3">
                             <div class="col-12 col-sm-6">
-                                <label class="small text-muted fw-bold mb-1 ms-1">Tamaño</label>
-                                <input type="text" name="tamano" class="form-control border-0 bg-light rounded-3" placeholder="Ej. 8 pulgadas">
+                                <label class="small text-muted fw-bold mb-1 ms-1" for="cakePortions">Porciones</label>
+                                <input type="number" id="cakePortions" name="porciones_minimas" class="form-control border-0 bg-light rounded-3" placeholder="Ej. 8" min="1" step="1" inputmode="numeric" required>
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label class="small text-muted fw-bold mb-1 ms-1">Cantidad de tortas</label>
-                                <input type="number" name="cantidad_tortas" class="form-control border-0 bg-light rounded-3" value="1" min="1" max="100" step="1" inputmode="numeric">
+                                <label class="small text-muted fw-bold mb-1 ms-1" for="cakePortionsMax">Máximo de porciones (opcional)</label>
+                                <input type="number" id="cakePortionsMax" name="porciones_maximas" class="form-control border-0 bg-light rounded-3" placeholder="Ej. 10" min="1" step="1" inputmode="numeric" aria-describedby="cakePortionsHelp">
+                                <div class="form-text" id="cakePortionsHelp">Úsalo para indicar un rango, como 8 a 10 porciones.</div>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label class="small text-muted fw-bold mb-1 ms-1" for="cakeShape">Forma del pastel</label>
+                                <select id="cakeShape" name="forma" class="form-select border-0 bg-light rounded-3" required>
+                                    <option value="">Seleccionar forma</option>
+                                    <option value="redonda">Redonda</option>
+                                    <option value="cuadrada">Cuadrada</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label class="small text-muted fw-bold mb-1 ms-1" for="cakeLayerCount">Cantidad de tortas</label>
+                                <input type="number" id="cakeLayerCount" name="cantidad_tortas" class="form-control border-0 bg-light rounded-3" value="1" min="1" max="100" step="1" inputmode="numeric">
                             </div>
                         </div>
                         <div class="mt-4 mb-3">

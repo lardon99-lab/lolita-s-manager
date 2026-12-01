@@ -21,7 +21,7 @@ final class ProductInput
         }
 
         $type = Validator::enum($input['tipo_producto'] ?? 'panaderia', ['pastel', 'panaderia', 'bebida', 'batido'], 'tipo de producto');
-        return [
+        $product = [
             'category_id' => $categoryId,
             'new_category' => $newCategory,
             'name' => Validator::singleLineText($input['nombre_producto'] ?? '', 'producto', 100),
@@ -34,9 +34,24 @@ final class ProductInput
                 ? Validator::intRange($input['stock_inicial'], 'stock inicial', 0, 100000) : 0,
             'shelf_life' => isset($input['dias_vida_util']) && $input['dias_vida_util'] !== ''
                 ? Validator::intRange($input['dias_vida_util'], 'vida util', 0, 3650) : 0,
-            'size' => Validator::text($input['tamano'] ?? '', 'tamano', 80, false),
-            'cake_count' => Validator::intRange($input['cantidad_tortas'] ?? 1, 'cantidad de tortas', 1, 100),
             'notes' => Validator::text($input['observaciones'] ?? '', 'observaciones', 1000, false),
         ];
+
+        if ($type === 'pastel') {
+            $minimum = Validator::positiveInt($input['porciones_minimas'] ?? null, 'porciones');
+            $maximumInput = $input['porciones_maximas'] ?? '';
+            $shape = $input['forma'] ?? '';
+            $product['cake_details'] = [
+                'tipo_producto' => $type,
+                'porciones_minimas' => $minimum,
+                'porciones_maximas' => $maximumInput === ''
+                    ? null : Validator::intRange($maximumInput, 'máximo de porciones', $minimum, PHP_INT_MAX),
+                'forma' => Validator::enum(is_string($shape) ? $shape : '', ['redonda', 'cuadrada'], 'forma del pastel'),
+                'cantidad_tortas' => Validator::intRange($input['cantidad_tortas'] ?? 1, 'cantidad de tortas', 1, 100),
+                'descripcion_general' => $product['description'],
+            ];
+        }
+
+        return $product;
     }
 }

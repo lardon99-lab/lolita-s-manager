@@ -133,6 +133,12 @@ typeRadios.forEach((radio) => radio.addEventListener('change', actualizarVistaTi
 
 actualizarVistaTipoProducto();
 
+const cakePortions = document.getElementById('cakePortions');
+const cakePortionsMax = document.getElementById('cakePortionsMax');
+cakePortions?.addEventListener('input', () => {
+    cakePortionsMax.min = String(Math.max(1, cakePortions.valueAsNumber || 1));
+});
+
 allowCakeDesign?.addEventListener('change', () => {
     cakeDesignPolicyFields?.classList.toggle('d-none', !allowCakeDesign.checked);
 });

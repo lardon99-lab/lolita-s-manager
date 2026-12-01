@@ -2,6 +2,16 @@
 $canManageCategories = \App\Security\Auth::hasPermission('categories.manage');
 $canManageSupplies = \App\Security\Auth::hasPermission('products.manage');
 $catalogTabCount = 1 + (int) $canManageCategories + (int) $canManageSupplies;
+$cakeSpecifications = static function (array $product): ?string {
+    if (!isset($product['porciones_minimas'], $product['forma'])) {
+        $legacySize = $product['tamano'] ?? null;
+        return is_string($legacySize) && $legacySize !== '' ? $legacySize : null;
+    }
+    $minimum = (int) $product['porciones_minimas'];
+    $maximum = (int) ($product['porciones_maximas'] ?? $minimum);
+    $portions = $maximum > $minimum ? "$minimum a $maximum" : (string) $minimum;
+    return ucfirst($product['forma']) . ' · ' . $portions . ($maximum === 1 ? ' porción' : ' porciones');
+};
 ?>
 
 <div class="container-fluid app-page p-2 p-md-4 management-page catalog-page">
@@ -57,8 +67,13 @@ $catalogTabCount = 1 + (int) $canManageCategories + (int) $canManageSupplies;
                     <tbody>
                     <?php foreach ($productos as $producto): ?>
                         <?php $productJson = e(json_encode($producto, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP)); ?>
+                        <?php $cakeSummary = $cakeSpecifications($producto); ?>
                         <tr data-search-item>
-                            <td><div class="fw-semibold"><?= e($producto['nombre_producto']) ?></div><?php if ((int) $producto['grupos_personalizacion'] > 0): ?><div class="small text-success mt-1"><i class="fa-solid fa-sliders me-1"></i><?= (int) $producto['grupos_personalizacion'] ?> grupos</div><?php endif; ?></td>
+                            <td>
+                                <div class="fw-semibold"><?= e($producto['nombre_producto']) ?></div>
+                                <?php if ($cakeSummary !== null): ?><div class="small text-muted mt-1"><?= e($cakeSummary) ?></div><?php endif; ?>
+                                <?php if ((int) $producto['grupos_personalizacion'] > 0): ?><div class="small text-success mt-1"><i class="fa-solid fa-sliders me-1"></i><?= (int) $producto['grupos_personalizacion'] ?> grupos</div><?php endif; ?>
+                            </td>
                             <td><span class="catalog-product-category"><?= e($producto['nombre_categoria']) ?></span></td>
                             <td class="catalog-product-price">L. <?= \App\Support\View::money($producto['precio_base']) ?></td>
                             <td><?= e($producto['sucursales'] ?: 'Sin inventario') ?></td>
@@ -78,12 +93,14 @@ $catalogTabCount = 1 + (int) $canManageCategories + (int) $canManageSupplies;
                 <?php if ($productos === []): ?><p class="catalog-empty">No hay productos disponibles.</p><?php endif; ?>
                 <?php foreach ($productos as $producto): ?>
                     <?php $productJson = e(json_encode($producto, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP)); ?>
+                    <?php $cakeSummary = $cakeSpecifications($producto); ?>
                     <article class="catalog-mobile-item" data-search-item>
                         <div class="catalog-mobile-item__header">
                             <h3><?= e($producto['nombre_producto']) ?></h3>
                             <span class="badge <?= $producto['estado'] === 'Activo' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= e($producto['estado']) ?></span>
                         </div>
                         <dl class="catalog-mobile-item__details">
+                            <?php if ($cakeSummary !== null): ?><div><dt>Pastel</dt><dd><?= e($cakeSummary) ?></dd></div><?php endif; ?>
                             <div><dt>Categoria</dt><dd><?= e($producto['nombre_categoria']) ?></dd></div>
                             <div><dt>Precio</dt><dd>L. <?= \App\Support\View::money($producto['precio_base']) ?></dd></div>
                             <div><dt>Sucursales</dt><dd><?= e($producto['sucursales'] ?: 'Sin inventario') ?></dd></div>

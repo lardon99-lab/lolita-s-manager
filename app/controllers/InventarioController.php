@@ -254,18 +254,10 @@ class InventarioController {
                 $stock_inicial = $input['initial_stock'];
                 $dias_vida_util = $input['shelf_life'];
 
-                $tamano = $input['size'];
-                $cantidad_tortas = $input['cake_count'];
                 $observaciones = $input['notes'];
-                $detalle_producto = [
-                    'tipo_producto' => $tipo_producto,
-                    'tamano' => $tamano,
-                    'cantidad_tortas' => $cantidad_tortas,
-                    'descripcion_general' => $descripcion_base
-                ];
 
                 if ($tipo_producto === 'pastel') {
-                    $descripcion = json_encode($detalle_producto, JSON_UNESCAPED_UNICODE);
+                    $descripcion = json_encode($input['cake_details'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
                 } else {
                     $descripcion = $observaciones !== '' ? $observaciones : ($descripcion_base !== '' ? $descripcion_base : 'Producto de panadería / bebidas / otros.');
                 }
