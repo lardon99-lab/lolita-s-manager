@@ -165,7 +165,7 @@
                         ]);
                         $usesSharedSupply = ($p['control_inventario'] ?? 'producto') === 'insumos';
                         $canAdjustProduct = \App\Security\Auth::canAccessBranch((int) $p['id_sucursal'], 'inventory.adjust');
-                        $canWasteProduct = !$usesSharedSupply
+                        $canWasteProduct = !$usesSharedSupply && ((int) $p['stock_actual'] + (int) $p['stock_vencido']) > 0
                             && \App\Security\Auth::canAccessBranch((int) $p['id_sucursal'], 'inventory.waste');
                     ?>
 
@@ -220,9 +220,12 @@
                                     </button>
                                 <?php endif; ?>
                                 <?php if ($canWasteProduct): ?>
-                                    <button class="btn btn-sm btn-outline-danger rounded-circle shadow-sm d-flex align-items-center justify-content-center hover-lift" style="width: 35px; height: 35px;" data-bs-toggle="modal" data-bs-target="#modalMerma<?= $p['id_producto'] ?>_<?= $p['id_sucursal'] ?>" title="Merma">
-                                        <i class="fa-solid fa-trash-can"></i>
-                                    </button>
+                                    <a class="btn btn-sm btn-outline-danger rounded-circle shadow-sm d-flex align-items-center justify-content-center hover-lift"
+                                       style="width: 35px; height: 35px;"
+                                       href="index.php?view=registrar-merma&amp;sucursal=<?= (int) $p['id_sucursal'] ?>&amp;articulo=<?= (int) $p['id_producto'] ?>"
+                                       title="Registrar merma" aria-label="Registrar merma de <?= e($p['nombre_producto']) ?>">
+                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                    </a>
                                 <?php endif; ?>
                                 <?php if (!$canAdjustProduct && !$canWasteProduct): ?>
                                     <span class="text-muted small"><i class="fa-solid fa-ban"></i></span>
@@ -230,47 +233,6 @@
                             </div>
                         </td>
 
-                        <?php if ($canWasteProduct): ?>
-                        <div class="modal fade" id="modalMerma<?= $p['id_producto'] ?>_<?= $p['id_sucursal'] ?>" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog modal-sm modal-dialog-centered modal-fullscreen-sm-down">
-                                <div class="modal-content border-0 shadow-lg rounded-4">
-                                    <div class="modal-header bg-danger text-white border-0 rounded-top-4">
-                                        <h6 class="fw-bold m-0"><i class="fa-solid fa-arrow-trend-down me-2"></i>Registrar Merma</h6>
-                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <form class="formRegistroMerma">
-                                        <div class="modal-body px-4">
-                                            <p class="text-center fw-bold mb-3"><?= htmlspecialchars($p['nombre_producto']) ?></p>
-                                            
-                                            <input type="hidden" name="id_producto_merma" value="<?= $p['id_producto'] ?>">
-                                            <input type="hidden" name="id_sucursal_merma" value="<?= $p['id_sucursal'] ?>">
-                                            
-                                            <div class="mb-3">
-                                                <label class="small fw-bold text-muted mb-1">Cantidad a descontar:</label>
-                                                <div class="input-group">
-                                                    <span class="input-group-text bg-light border-0"><i class="fa-solid fa-minus text-danger"></i></span>
-                                                    <input type="number" name="cantidad_merma" class="form-control text-center bg-light border-0 fw-bold" max="<?= $p['stock_actual'] ?>" min="1" step="1" inputmode="numeric" required>
-                                                </div>
-                                                <small class="text-muted" style="font-size: 0.7rem;">Stock actual: <?= $p['stock_actual'] ?></small>
-                                            </div>
-                                            <div class="mb-2">
-                                                <label class="small fw-bold text-muted mb-1">Motivo:</label>
-                                                <select name="motivo_merma" class="form-select bg-light border-0" required>
-                                                    <option value="">-- Seleccionar --</option>
-                                                    <option value="Caducidad">⏳ Caducidad</option>
-                                                    <option value="Daño/Rotura">💔 Daño o Rotura</option>
-                                                    <option value="Extravío">❓ Extravío</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer border-0 px-4 pb-4 pt-0">
-                                            <button type="submit" class="btn btn-danger w-100 rounded-pill py-2 fw-bold shadow-sm">Descontar Stock</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                        <?php endif; ?>
                     </tr>
                     <?php endforeach; ?>
                     <tr id="inventoryProductSearchEmpty" hidden>
@@ -333,22 +295,19 @@
                     </button>
                     <?php endif; ?>
                     <?php if ($canWasteSupplies): ?>
-                    <button
-                        type="button"
-                        class="btn btn-sm btn-outline-danger supply-card__waste"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modalMermaInsumo"
-                        data-supply-waste
-                        data-supply-id="<?= (int) $insumo['id_insumo'] ?>"
-                        data-supply-name="<?= e($insumo['nombre']) ?>"
-                        data-supply-stock="<?= e(rtrim(rtrim(number_format($supplyStock, 3, '.', ''), '0'), '.')) ?>"
-                        title="<?= $supplyStock > 0 ? 'Registrar merma de ' . e($insumo['nombre']) : 'Sin existencias disponibles para registrar merma' ?>"
-                        aria-label="<?= $supplyStock > 0 ? 'Registrar merma de ' . e($insumo['nombre']) : 'Merma no disponible: ' . e($insumo['nombre']) . ' no tiene existencias' ?>"
-                        <?= $supplyStock <= 0 ? 'disabled' : '' ?>
-                    >
+                    <?php if ($supplyStock >= 1): ?>
+                    <a class="btn btn-sm btn-outline-danger supply-card__waste"
+                       href="index.php?view=registrar-merma&amp;sucursal=<?= (int) $id_sucursal_filtro ?>&amp;tipo=insumo&amp;articulo=<?= (int) $insumo['id_insumo'] ?>"
+                       aria-label="Registrar merma de <?= e($insumo['nombre']) ?>">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                        <span>Merma</span>
+                    </a>
+                    <?php else: ?>
+                    <button type="button" class="btn btn-sm btn-outline-danger supply-card__waste" disabled>
                         <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                         <span>Merma</span>
                     </button>
+                    <?php endif; ?>
                     <?php endif; ?>
                 </footer>
             </article>
@@ -359,50 +318,6 @@
     <?php endif; ?>
     <?php if ($hasSharedSupply): ?></div><?php endif; ?>
 </div>
-
-<?php if ($id_sucursal_filtro && $insumos !== [] && \App\Security\Auth::canAccessBranch((int) $id_sucursal_filtro, 'inventory.waste')): ?>
-<div class="modal fade supply-waste-modal" id="modalMermaInsumo" tabindex="-1" aria-labelledby="supplyWasteTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
-        <form class="modal-content" id="formRegistrarMermaInsumo">
-            <header class="modal-header">
-                <div>
-                    <span class="supply-waste-modal__eyebrow">Salida de inventario</span>
-                    <h5 class="modal-title" id="supplyWasteTitle">Registrar merma de vaso</h5>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </header>
-            <div class="modal-body">
-                <input type="hidden" name="id_sucursal" value="<?= (int) $id_sucursal_filtro ?>">
-                <input type="hidden" name="id_insumo" id="supplyWasteId" value="">
-                <div class="supply-waste-modal__summary">
-                    <span class="supply-waste-modal__icon"><i class="fa-solid fa-glass-water" aria-hidden="true"></i></span>
-                    <div><strong id="supplyWasteName">Vaso</strong><small>Disponible: <span id="supplyWasteStock">0</span> unidades</small></div>
-                </div>
-                <div class="row g-3">
-                    <div class="col-12 col-sm-6">
-                        <label class="form-label fw-semibold" for="supplyWasteQuantity">Cantidad</label>
-                        <input id="supplyWasteQuantity" name="cantidad" type="number" class="form-control" min="1" max="100000" step="1" inputmode="numeric" required>
-                    </div>
-                    <div class="col-12 col-sm-6">
-                        <label class="form-label fw-semibold" for="supplyWasteReason">Motivo</label>
-                        <select id="supplyWasteReason" name="motivo" class="form-select" required>
-                            <option value="">Seleccionar...</option>
-                            <option value="Daño/Rotura">Da&ntilde;o o rotura</option>
-                            <option value="Extravío">Extrav&iacute;o</option>
-                            <option value="Defecto">Defecto</option>
-                            <option value="Otro">Otro</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <footer class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-danger"><i class="fa-solid fa-arrow-trend-down me-2"></i>Registrar merma</button>
-            </footer>
-        </form>
-    </div>
-</div>
-<?php endif; ?>
 
 <div class="modal fade" id="modalNuevoProducto" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down modal-lg">

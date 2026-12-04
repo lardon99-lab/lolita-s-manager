@@ -136,7 +136,7 @@ class InventarioController {
             $quantity = \App\Http\Validator::positiveInt($_POST['cantidad'] ?? null, 'cantidad');
             $reason = \App\Http\Validator::enum(
                 $_POST['motivo'] ?? '',
-                ['Daño/Rotura', 'Extravío', 'Defecto', 'Otro'],
+                SupplyWasteService::REASONS,
                 'motivo'
             );
             Auth::requirePermission('inventory.waste', $branchId);
@@ -386,35 +386,28 @@ class InventarioController {
                 $cantidad = \App\Http\Validator::positiveInt($_POST['cantidad_merma'] ?? null, 'cantidad');
                 $motivo = \App\Http\Validator::enum(
                     $_POST['motivo_merma'] ?? '',
-                    ['Caducidad', 'Daño/Rotura', 'Extravío'],
+                    InventoryWasteService::REASONS,
                     'motivo'
                 );
                 $id_usuario = (int)$_SESSION['id_usuario'];
 
-                $this->db->beginTransaction();
-                $wasteService = new InventoryWasteService($this->db);
-                if (!empty($_POST['id_inventario_merma'])) {
-                    $stock = $wasteService->lockInventoryLot(
-                        \App\Http\Validator::positiveInt($_POST['id_inventario_merma'], 'inventario'),
-                        $cantidad
-                    );
+                $byLot = !empty($_POST['id_inventario_merma']);
+                if ($byLot) {
+                    $itemId = \App\Http\Validator::positiveInt($_POST['id_inventario_merma'], 'inventario');
+                    $statement = $this->db->prepare('SELECT id_sucursal FROM inventario WHERE id_inventario = ?');
+                    $statement->execute([$itemId]);
+                    $branchId = (int) $statement->fetchColumn();
+                    if ($branchId === 0) throw new InvalidArgumentException('El registro de inventario no existe.');
                 } else {
-                    $productId = \App\Http\Validator::positiveInt($_POST['id_producto_merma'] ?? null, 'producto');
+                    $itemId = \App\Http\Validator::positiveInt($_POST['id_producto_merma'] ?? null, 'producto');
                     $branchId = \App\Http\Validator::positiveInt($_POST['id_sucursal_merma'] ?? null, 'sucursal');
-                    Auth::requirePermission('inventory.waste', $branchId);
-                    $stock = $wasteService->lockProductStock($productId, $branchId, $cantidad);
                 }
 
-                Auth::requirePermission('inventory.waste', $stock['branch_id']);
-                $wasteService->deduct($stock['allocations'], $id_usuario, $motivo);
-                $referenceId = $stock['allocations'][0]['inventory_id'];
-                (new AuditService($this->db))->record('inventory.waste_recorded', 'inventario', $referenceId, $stock['branch_id'], ['cantidad' => $cantidad, 'motivo' => $motivo]);
-
-                $this->db->commit();
+                Auth::requirePermission('inventory.waste', $branchId);
+                (new InventoryWasteService($this->db))->record($branchId, $id_usuario, $cantidad, $motivo, $itemId, $byLot);
                 echo json_encode(['status' => 'success', 'message' => 'Merma registrada y stock actualizado.']);
 
             } catch (Exception $e) {
-                if ($this->db->inTransaction()) $this->db->rollBack();
                 \App\Support\Logger::error($e);
                 echo json_encode(['status' => 'error', 'message' => $e instanceof InvalidArgumentException ? $e->getMessage() : 'No fue posible registrar la merma.']);
             }

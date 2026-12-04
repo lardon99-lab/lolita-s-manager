@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    function create(select) {
+    function create(select, { singular = 'producto', plural = 'productos', icon = 'fa-cake-candles' } = {}) {
         if (!(select instanceof HTMLSelectElement)) throw new Error('El selector de productos no es valido.');
 
         const root = document.createElement('div');
@@ -12,7 +12,13 @@
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'app-combobox__input';
-        input.placeholder = 'Buscar producto por nombre o categoria...';
+        input.placeholder = select.dataset.placeholder || 'Buscar producto por nombre o categoria...';
+        input.id = `${select.id}-search`;
+        const label = select.labels[0];
+        if (label) label.htmlFor = input.id;
+        else input.setAttribute('aria-label', select.getAttribute('aria-label') || input.placeholder);
+        input.required = select.required;
+        select.required = false;
         input.autocomplete = 'off';
         input.setAttribute('role', 'combobox');
         input.setAttribute('aria-autocomplete', 'list');
@@ -26,11 +32,14 @@
         const status = document.createElement('div');
         status.className = 'app-combobox__status';
         status.setAttribute('aria-live', 'polite');
-        status.textContent = 'Escribe para buscar un producto disponible.';
+        const prompt = `Escribe para buscar por nombre.`;
+        status.textContent = prompt;
         control.appendChild(input);
         root.append(control, list, status);
         select.insertAdjacentElement('afterend', root);
         select.classList.add('product-combobox__native');
+        select.setAttribute('aria-hidden', 'true');
+        select.tabIndex = -1;
 
         let visibleOptions = [];
         let activeIndex = -1;
@@ -67,6 +76,7 @@
             input.dataset.selectedLabel = input.value;
             status.textContent = `${input.value} seleccionado.`;
             root.classList.remove('is-unresolved');
+            input.setCustomValidity('');
             select.dispatchEvent(new Event('change', { bubbles: true }));
             close();
         }
@@ -78,7 +88,7 @@
             if (!visibleOptions.length) {
                 const empty = document.createElement('div');
                 empty.className = 'app-combobox__empty';
-                empty.textContent = 'No hay productos que coincidan en esta sucursal.';
+                empty.textContent = `No hay ${plural} que coincidan en esta sucursal.`;
                 list.appendChild(empty);
                 status.textContent = 'No se encontraron coincidencias.';
             } else {
@@ -89,13 +99,14 @@
                     button.id = `${list.id}-option-${option.value}`;
                     button.setAttribute('role', 'option');
                     button.setAttribute('aria-selected', option.value === select.value ? 'true' : 'false');
-                    button.innerHTML = '<span class="app-combobox__avatar"><i class="fa-solid fa-cake-candles" aria-hidden="true"></i></span>';
+                    button.innerHTML = '<span class="app-combobox__avatar"><i class="fa-solid" aria-hidden="true"></i></span>';
+                    button.querySelector('i').classList.add(icon);
                     const copy = document.createElement('span');
                     copy.className = 'app-combobox__option-copy';
                     const name = document.createElement('strong');
                     name.textContent = option.dataset.nombre || option.textContent;
                     const details = document.createElement('small');
-                    details.textContent = `${option.dataset.categoria || 'Sin categoria'} | L. ${window.AppMoney(option.dataset.precio)}`;
+                    details.textContent = option.dataset.detail ?? `${option.dataset.categoria || 'Sin categoria'} | L. ${window.AppMoney(option.dataset.precio)}`;
                     copy.append(name, details);
                     button.appendChild(copy);
                     button.addEventListener('pointerdown', (event) => event.preventDefault());
@@ -103,7 +114,7 @@
                     button.dataset.index = String(index);
                     list.appendChild(button);
                 });
-                status.textContent = `${visibleOptions.length} ${visibleOptions.length === 1 ? 'producto encontrado' : 'productos encontrados'}.`;
+                status.textContent = `${visibleOptions.length} ${visibleOptions.length === 1 ? singular + ' encontrado' : plural + ' encontrados'}.`;
             }
             open();
         }
@@ -111,9 +122,10 @@
         function clear() {
             select.value = '';
             input.value = '';
+            input.setCustomValidity('');
             delete input.dataset.selectedValue;
             delete input.dataset.selectedLabel;
-            status.textContent = 'Escribe para buscar un producto disponible.';
+            status.textContent = prompt;
             root.classList.remove('is-unresolved');
             close();
         }
@@ -124,6 +136,7 @@
                 input.value = selected.dataset.nombre || selected.textContent.split('(')[0].trim();
                 input.dataset.selectedValue = selected.value;
                 input.dataset.selectedLabel = input.value;
+                input.setCustomValidity('');
             } else {
                 clear();
             }
@@ -135,6 +148,7 @@
                 delete input.dataset.selectedValue;
                 root.classList.add('is-unresolved');
             }
+            if (input.required) input.setCustomValidity(input.value && !select.value ? 'Selecciona un artículo de la lista.' : '');
             render();
         });
         input.addEventListener('focus', render);

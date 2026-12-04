@@ -318,7 +318,12 @@ final class PedidoController
 if (isset($_GET['action'])) {
     Auth::requireLogin();
     $action = (string) $_GET['action'];
-    $postActions = ['crear', 'actualizar_estado_ajax', 'guardarMerma'];
+    if ($action === 'guardarMerma') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') Response::json(['status' => 'error', 'message' => 'Metodo no permitido.'], 405);
+        (new \App\Http\OperationsController((new Database())->getConnection(), 'registrar-gasto'))->submit($_POST, true);
+        exit;
+    }
+    $postActions = ['crear', 'actualizar_estado_ajax'];
     if (in_array($action, $postActions, true)) {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') Response::json(['status' => 'error', 'message' => 'Metodo no permitido.'], 405);
         Csrf::validateRequest();
@@ -334,7 +339,6 @@ if (isset($_GET['action'])) {
         'reporte_pendientes' => $controller->generarReportePendientes(),
         'ver_diseno' => $controller->verDiseno(),
         'ticket' => $controller->ticket(),
-        'guardarMerma' => $controller->guardarMerma(),
         'exportarPdf' => $controller->descargarReportePDF($_GET),
         default => Response::json(['status' => 'error', 'message' => 'Accion no encontrada.'], 404),
     };

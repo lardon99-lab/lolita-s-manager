@@ -20,11 +20,6 @@ const inventoryProductSearchClear = document.getElementById('inventoryProductSea
 const inventoryProductSearchCount = document.getElementById('inventoryProductSearchCount');
 const inventoryProductSearchEmpty = document.getElementById('inventoryProductSearchEmpty');
 const inventoryProductRows = Array.from(document.querySelectorAll('[data-inventory-product]'));
-const supplyWasteForm = document.getElementById('formRegistrarMermaInsumo');
-const supplyWasteId = document.getElementById('supplyWasteId');
-const supplyWasteName = document.getElementById('supplyWasteName');
-const supplyWasteStock = document.getElementById('supplyWasteStock');
-const supplyWasteQuantity = document.getElementById('supplyWasteQuantity');
 function normalizeInventorySearch(value) {
     return String(value || '')
         .normalize('NFD')
@@ -58,43 +53,6 @@ inventoryProductSearchClear?.addEventListener('click', () => {
     filterInventoryProducts();
     inventoryProductSearch.focus();
 });
-
-document.querySelectorAll('[data-supply-waste]').forEach((button) => {
-    button.addEventListener('click', () => {
-        const stock = Math.max(0, Number(button.dataset.supplyStock) || 0);
-        supplyWasteForm?.reset();
-        supplyWasteId.value = button.dataset.supplyId || '';
-        supplyWasteName.textContent = button.dataset.supplyName || 'Vaso';
-        supplyWasteStock.textContent = button.dataset.supplyStock || '0';
-        supplyWasteQuantity.max = String(Math.max(1, Math.floor(stock)));
-        supplyWasteQuantity.value = '';
-        const reason = document.getElementById('supplyWasteReason');
-        if (reason instanceof HTMLSelectElement) reason.dispatchEvent(new CustomEvent('app-select-sync'));
-    });
-});
-
-supplyWasteForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!supplyWasteForm.reportValidity()) return;
-    const submit = supplyWasteForm.querySelector('[type="submit"]');
-    submit.disabled = true;
-    try {
-        const response = await fetch('api.php?resource=inventario&action=registrar_merma_insumo', {
-            method: 'POST',
-            body: new FormData(supplyWasteForm),
-        });
-        const result = await response.json();
-        if (!response.ok || result.status !== 'success') {
-            throw new Error(result.message || 'No fue posible registrar la merma.');
-        }
-        await Swal.fire('Merma registrada', result.message, 'success');
-        location.reload();
-    } catch (error) {
-        Swal.fire('Error', error.message || 'No fue posible conectar con el servidor.', 'error');
-        submit.disabled = false;
-    }
-});
-
 function syncBeverageOptions() {
     const beverageActive = typeRadios.find((radio) => radio.checked)?.value === 'bebida';
     [
@@ -182,55 +140,4 @@ document.getElementById('formNuevoProducto').addEventListener('submit', function
         console.error('Error:', error);
         Swal.fire('Error', 'Hubo un problema con la conexión', 'error');
     });
-});
-
-// 2. MANEJO DEL FORMULARIO DE MERMAS (Separado y con Delegación de Eventos)
-document.addEventListener('submit', function(e) {
-    // Escucha cualquier envío de formulario y verifica si es de merma
-    if (e.target && e.target.classList.contains('formRegistroMerma')) {
-        e.preventDefault(); 
-        
-        const form = e.target;
-        const btnSubmit = form.querySelector('button[type="submit"]');
-        
-        // Bloqueo visual del botón para evitar múltiples envíos
-        if (btnSubmit) {
-            btnSubmit.disabled = true;
-            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Procesando...';
-        }
-
-        fetch('api.php?resource=inventario&action=registrarMerma', {
-            method: 'POST',
-            body: new FormData(form)
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.status === 'success') {
-                Swal.fire({
-                    icon: 'success',
-                    title: '¡Merma Registrada!',
-                    text: data.message,
-                    confirmButtonColor: '#dc3545'
-                }).then(() => {
-                    location.reload(); 
-                });
-            } else {
-                Swal.fire('Error', data.message, 'error');
-                // Restaurar el botón si hay error
-                if (btnSubmit) {
-                    btnSubmit.disabled = false;
-                    btnSubmit.innerHTML = 'Descontar Stock'; 
-                }
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            Swal.fire('Error', 'Hubo un problema de conexión con el servidor.', 'error');
-            // Restaurar el botón si hay error
-            if (btnSubmit) {
-                btnSubmit.disabled = false;
-                btnSubmit.innerHTML = 'Descontar Stock';
-            }
-        });
-    }
 });

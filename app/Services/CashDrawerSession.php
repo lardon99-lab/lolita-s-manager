@@ -58,15 +58,22 @@ final class CashDrawerSession
             throw new InvalidArgumentException('La sucursal está inactiva.');
         }
         $session = $this->latest($branch, true);
+        $reason = self::movementBlockReason($session);
+        if ($reason !== null) throw new InvalidArgumentException($reason);
+        return (int) $session['id_caja'];
+    }
+
+    public static function movementBlockReason(?array $session): ?string
+    {
         if ($session === null || $session['fecha_operativa'] !== self::now()->format('Y-m-d')) {
-            throw new InvalidArgumentException('Abre la caja de hoy antes de registrar efectivo. Si hay un corte anterior pendiente, finalízalo primero.');
+            return 'Abre la caja de hoy antes de registrar efectivo. Si hay un corte anterior pendiente, finalízalo primero.';
         }
         if ($session['estado'] === 'En conteo') {
-            throw new InvalidArgumentException('La caja está en conteo. Usa Volver a vender en Caja para registrar efectivo.');
+            return 'La caja está en conteo. Usa Volver a vender en Caja para registrar efectivo.';
         }
         if ($session['estado'] === 'Cerrada') {
-            throw new InvalidArgumentException('Usa Reabrir caja para registrar más cobros o gastos hoy.');
+            return 'Usa Reabrir caja para registrar más cobros o gastos hoy.';
         }
-        return (int) $session['id_caja'];
+        return null;
     }
 }

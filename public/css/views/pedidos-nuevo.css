@@ -12,8 +12,6 @@
     .tracking-wide { letter-spacing: 1px; }
 
     .editable-order-table { min-width: 720px; }
-    .product-combobox { grid-template-columns: minmax(0, 1fr); }
-    .product-combobox .app-combobox__input { border-radius: 8px; background: #fff; }
     .product-combobox .app-combobox__status {
         position: absolute;
         top: calc(100% + 0.3rem);
@@ -22,7 +20,6 @@
         min-height: 1rem;
         margin: 0;
     }
-    .product-combobox__native { display: none !important; }
     .order-line-builder { padding-bottom: 2rem !important; }
     .order-line-builder__action .btn { min-height: 42px; }
     .order-line-builder.is-invalid {

@@ -10,6 +10,8 @@ use Throwable;
 
 final class SupplyWasteService
 {
+    public const REASONS = ['Daño/Rotura', 'Extravío', 'Defecto', 'Otro'];
+
     public function __construct(private PDO $db) {}
 
     /** @return array{inventory_id:int, supply_name:string, stock_before:float, stock_after:float} */

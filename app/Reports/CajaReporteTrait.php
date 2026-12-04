@@ -162,52 +162,6 @@ trait CajaReporteTrait
         }
     }
 
-    public function guardarMerma() {
-        Auth::requirePermission('cash.adjust');
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            try {
-                $monto = \App\Http\Validator::intRange($_POST['monto_merma'] ?? null, 'monto', 1, 1000000);
-                $motivo = \App\Http\Validator::enum(
-                    $_POST['motivo_merma'] ?? '',
-                    ['Pago a Proveedores', 'Gastos de Insumos', 'Pagos a Terceros'],
-                    'motivo'
-                );
-                $descripcion = \App\Http\Validator::text($_POST['descripcion_merma'] ?? '', 'descripcion', 500, false);
-                
-                // MANEJO SEGURO: Busca en POST primero (Admin), si no, en SESSION (Empleado)
-                $id_sucursal = \App\Http\Validator::positiveInt($_POST['id_sucursal'] ?? ($_SESSION['id_sucursal'] ?? null), 'sucursal');
-                Auth::requirePermission('cash.adjust', $id_sucursal);
-                
-                $id_usuario = $_SESSION['id_usuario'] ?? 0;
-
-                // Validación extra por seguridad
-                if (empty($id_sucursal)) {
-                    die("Error: No se detectó a qué sucursal pertenece esta merma. Si eres administrador, asegúrate de seleccionar una sucursal en el formulario.");
-                }
-
-                $this->db->beginTransaction();
-                $cashId = (new \App\Services\CashDrawerSession($this->db))->forCashMovement($id_sucursal);
-                $query = "INSERT INTO mermas_caja (monto, motivo, descripcion, id_sucursal, id_usuario, id_caja) VALUES (?, ?, ?, ?, ?, ?)";
-                $stmt = $this->db->prepare($query);
-                $stmt->execute([$monto, $motivo, $descripcion, $id_sucursal, $id_usuario, $cashId]);
-                $this->db->commit();
-
-                // Redirigimos de vuelta
-                header("Location: index.php?view=ventas-historial&msg=merma_ok", true, 303);
-                exit();
-            } catch (InvalidArgumentException $e) {
-                if ($this->db->inTransaction()) $this->db->rollBack();
-                $_SESSION['cash_expense_error'] = $e->getMessage();
-                header("Location: index.php?view=ventas-historial", true, 303);
-                exit();
-            } catch (Exception $e) {
-                if ($this->db->inTransaction()) $this->db->rollBack();
-                \App\Support\Logger::error($e);
-                die("No fue posible registrar la merma.");
-            }
-        }
-    }
-
     public function obtenerMermas($filtros = []) {
         Auth::requirePermission('reports.view');
         $id_rol = (int)($_SESSION['id_rol'] ?? 0);

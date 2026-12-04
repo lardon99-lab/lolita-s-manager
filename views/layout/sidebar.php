@@ -29,6 +29,12 @@
             </a>
             <?php endif; ?>
 
+            <?php if (\App\Security\Auth::hasPermission('inventory.waste')): ?>
+            <a class="nav-link px-3 py-2 rounded-4 d-flex align-items-center transition-all <?= $view === 'registrar-merma' ? 'bg-primary text-white shadow-sm fw-bold' : 'text-secondary menu-hover' ?>" href="index.php?view=registrar-merma"<?= $view === 'registrar-merma' ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-box-open me-3 fs-5" style="width: 24px;" aria-hidden="true"></i><span class="sidebar-label">Registrar merma</span>
+            </a>
+            <?php endif; ?>
+
             <?php if (\App\Security\Auth::hasPermission('products.manage')): ?>
             <a class="nav-link px-3 py-2 rounded-4 d-flex align-items-center transition-all <?= (isset($_GET['view']) && $_GET['view'] == 'catalogo') ? 'bg-primary text-white shadow-sm fw-bold' : 'text-secondary menu-hover'; ?>" href="index.php?view=catalogo">
                 <i class="fa-solid fa-tags me-3 fs-5" style="width: 24px;"></i><span class="sidebar-label">Catalogo</span>
@@ -50,6 +56,11 @@
             </a>
             <a class="nav-link px-3 py-2 rounded-4 d-flex align-items-center transition-all <?= (isset($_GET['view']) && $_GET['view'] == 'ventas-historial') ? 'bg-primary text-white shadow-sm fw-bold' : 'text-secondary menu-hover'; ?>" href="index.php?view=ventas-historial">
                 <i class="fa-solid fa-file-invoice-dollar me-3 fs-5" style="width: 24px;"></i><span class="sidebar-label">Historial Ventas</span>
+            </a>
+            <?php endif; ?>
+            <?php if (\App\Security\Auth::hasPermission('cash.adjust')): ?>
+            <a class="nav-link px-3 py-2 rounded-4 d-flex align-items-center transition-all <?= $view === 'registrar-gasto' ? 'bg-primary text-white shadow-sm fw-bold' : 'text-secondary menu-hover' ?>" href="index.php?view=registrar-gasto"<?= $view === 'registrar-gasto' ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-money-bill-transfer me-3 fs-5" style="width: 24px;" aria-hidden="true"></i><span class="sidebar-label">Registrar gasto</span>
             </a>
             <?php endif; ?>
             <?php if (\App\Security\Auth::hasPermission('reports.product_sales')): ?>

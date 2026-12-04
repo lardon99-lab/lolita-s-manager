@@ -120,6 +120,19 @@
     width: 100%;
 }
 
+.product-combobox {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.product-combobox .app-combobox__input {
+    border-radius: 8px;
+    background: #fff;
+}
+
+.product-combobox__native {
+    display: none !important;
+}
+
 .app-combobox__control {
     position: relative;
     min-width: 0;

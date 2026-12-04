@@ -9,8 +9,31 @@ use RuntimeException;
 
 final class InventoryWasteService
 {
+    public const REASONS = ['Caducidad', 'Daño/Rotura', 'Extravío'];
+
     public function __construct(private PDO $db)
     {
+    }
+
+    public function record(int $branchId, int $userId, int $quantity, string $reason, int $itemId, bool $byLot = false): void
+    {
+        if ($quantity < 1) throw new InvalidArgumentException('La cantidad de la merma no es válida.');
+        $this->db->beginTransaction();
+        try {
+            $stock = $byLot ? $this->lockInventoryLot($itemId, $quantity) : $this->lockProductStock($itemId, $branchId, $quantity);
+            if ($stock['branch_id'] !== $branchId) {
+                throw new InvalidArgumentException('El registro de inventario no pertenece a la sucursal seleccionada.');
+            }
+            $this->deduct($stock['allocations'], $userId, $reason);
+            (new AuditService($this->db))->record(
+                'inventory.waste_recorded', 'inventario', $stock['allocations'][0]['inventory_id'],
+                $branchId, ['cantidad' => $quantity, 'motivo' => $reason]
+            );
+            $this->db->commit();
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
     }
 
     /** @return array{branch_id: int, allocations: list<array{inventory_id: int, quantity: int, stock_before: int, stock_after: int}>} */

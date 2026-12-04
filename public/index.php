@@ -15,7 +15,7 @@ if (file_exists(__DIR__ . '/../vendor/autoload.php')) {
 }
 
 $view = isset($_GET['view']) ? $_GET['view'] : 'dashboard';
-$allowedViews = ['dashboard', 'inventario', 'pedidos-nuevo', 'pedidos-lista', 'ventas-historial', 'caja', 'reporte-productos', 'ventas-nueva', 'usuarios', 'clientes', 'sucursales', 'catalogo'];
+$allowedViews = ['dashboard', 'inventario', 'registrar-merma', 'registrar-gasto', 'pedidos-nuevo', 'pedidos-lista', 'ventas-historial', 'caja', 'reporte-productos', 'ventas-nueva', 'usuarios', 'clientes', 'sucursales', 'catalogo'];
 if (!in_array($view, $allowedViews, true)) {
     http_response_code(404);
     echo 'Vista no encontrada.';
@@ -23,6 +23,8 @@ if (!in_array($view, $allowedViews, true)) {
 }
 $viewPermissions = [
     'inventario' => 'inventory.view',
+    'registrar-merma' => 'inventory.waste',
+    'registrar-gasto' => 'cash.adjust',
     'pedidos-nuevo' => 'orders.create',
     'pedidos-lista' => 'orders.view',
     'ventas-historial' => 'reports.view',
@@ -38,6 +40,17 @@ if (isset($viewPermissions[$view]) && !Auth::hasPermission($viewPermissions[$vie
     http_response_code(403);
     echo 'No tienes permiso para acceder a esta vista.';
     exit;
+}
+
+if (in_array($view, ['registrar-merma', 'registrar-gasto'], true)) {
+    $operationController = new \App\Http\OperationsController((new Database())->getConnection(), $view);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') $operationController->submit($_POST);
+    try {
+        $operationPage = $operationController->page($_GET);
+    } catch (InvalidArgumentException $error) {
+        $operationError = $error->getMessage();
+        if (http_response_code() !== 403) http_response_code(422);
+    }
 }
 ?>
 
@@ -88,6 +101,11 @@ if (isset($viewPermissions[$view]) && !Auth::hasPermission($viewPermissions[$vie
                         extract((new \App\Services\InventarioPageService((new Database())->getConnection()))->data($requestedBranch), EXTR_SKIP);
                         $inventoryPrepared = true;
                         include __DIR__ . '/../views/inventario/listar.php';
+                        break;
+
+                    case 'registrar-merma':
+                    case 'registrar-gasto':
+                        include __DIR__ . '/../views/operaciones/registrar.php';
                         break;
 
                     case 'pedidos-nuevo':

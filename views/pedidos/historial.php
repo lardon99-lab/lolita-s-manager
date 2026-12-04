@@ -55,9 +55,12 @@ $paymentReceipts = $pedidosCtrl->obtenerComprobantesElectronicos($filtros, $rece
                 <div class="history-balance text-start">
                 <div class="d-flex justify-content-between align-items-center mb-1 gap-4">
                     <span class="small fw-bold text-uppercase text-muted">Efectivo neto registrado</span>
-                    <?php if (\App\Security\Auth::hasPermission('cash.adjust')): ?><button type="button" class="btn btn-warning btn-sm rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#modalMerma">
-                        <i class="fa-solid fa-minus-circle me-1"></i> Registrar Gasto
-                    </button><?php endif; ?>
+                    <?php if (\App\Security\Auth::hasPermission('cash.adjust')): ?>
+                    <a class="btn btn-outline-primary btn-sm rounded-pill fw-bold"
+                       href="index.php?view=registrar-gasto<?= $filtros['sucursal'] !== null && \App\Security\Auth::canAccessBranch($filtros['sucursal'], 'cash.adjust') ? '&amp;sucursal=' . $filtros['sucursal'] : '' ?>">
+                        <i class="fa-solid fa-minus-circle me-1" aria-hidden="true"></i> Registrar gasto
+                    </a>
+                    <?php endif; ?>
                 </div>
                     <strong class="history-balance__value">L. <?= \App\Support\View::money($totalCajaReal) ?></strong>
                     <small class="text-muted mt-1 d-block">Total cobrado en el periodo: L. <?= \App\Support\View::money($totalIngresos) ?></small>
@@ -68,10 +71,6 @@ $paymentReceipts = $pedidosCtrl->obtenerComprobantesElectronicos($filtros, $rece
             </div>
     </header>
 
-    <?php if (isset($_SESSION['cash_expense_error'])): ?>
-        <div class="alert alert-danger" role="alert"><?= e($_SESSION['cash_expense_error']) ?> <a class="alert-link" href="index.php?view=caja">Ir a Caja</a></div>
-        <?php unset($_SESSION['cash_expense_error']); ?>
-    <?php endif; ?>
     <div class="app-toolbar">
             <form method="GET" action="index.php" class="row g-3 align-items-end">
                 <input type="hidden" name="view" value="ventas-historial">
@@ -228,65 +227,6 @@ $paymentReceipts = $pedidosCtrl->obtenerComprobantesElectronicos($filtros, $rece
     </div>
     <?php include __DIR__ . '/partials/payment-receipt-history.php'; ?>
 </div>
-
-<?php if (\App\Security\Auth::hasPermission('cash.adjust')): ?>
-<div class="modal fade" id="modalMerma" tabindex="-1" aria-labelledby="modalMermaLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
-        <div class="modal-content border-0 shadow rounded-4">
-            <div class="modal-header bg-dark text-white border-0">
-                <h5 class="modal-title fw-bold" id="modalMermaLabel"><i class="fa-solid fa-money-bill-transfer me-2 text-warning"></i>Registrar Salida de Caja</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form action="api.php?resource=pedidos&action=guardarMerma" method="POST">
-                <div class="modal-body p-4">
-                    <p class="text-muted small mb-4">Este monto será descontado directamente del total registrado en caja.</p>
-                    
-                    <div class="mb-3">
-                        <label class="fw-bold small text-uppercase text-muted mb-1">Monto (L.)</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0">L.</span>
-                            <input type="number" step="1" min="1" max="1000000" inputmode="numeric" name="monto_merma" class="form-control bg-light border-start-0" required placeholder="0">
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="fw-bold small text-uppercase text-muted mb-1">Motivo</label>
-                        <select name="motivo_merma" class="form-select bg-light" required>
-                            <option value="" disabled selected>Seleccione una categoría...</option>
-                            <option value="Pago a Proveedores">📦 Pago a Proveedores</option>
-                            <option value="Gastos de Insumos">🛒 Gastos de Insumos</option>
-                            <option value="Pagos a Terceros">🤝 Pagos a Terceros</option>
-                        </select>
-                    </div>
-
-                    <?php if ($esAdmin): ?>
-                        <div class="mb-3">
-                            <label class="fw-bold small text-uppercase text-muted mb-1">Sucursal afectada</label>
-                            <select name="id_sucursal" class="form-select bg-light" required>
-                                <option value="" disabled selected>🏢 Seleccione una sucursal...</option>
-                                <?php foreach($listaSucursales as $suc): ?>
-                                    <option value="<?= $suc['id_sucursal'] ?>">📍 <?= htmlspecialchars($suc['nombre_sucursal']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    <?php endif; ?>
-
-                    <div class="mb-3">
-                        <label class="fw-bold small text-uppercase text-muted mb-1">Descripción (Opcional)</label>
-                        <textarea name="descripcion_merma" class="form-control bg-light" rows="2" placeholder="Detalles de la salida..."></textarea>
-                    </div>
-                </div>
-
-                <div class="modal-footer border-0 pt-0 px-4 pb-4">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-warning rounded-pill px-4 fw-bold shadow-sm">Guardar Merma</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<?php endif; ?>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25"></script>
 <script src="js/views/historial.js"></script>
