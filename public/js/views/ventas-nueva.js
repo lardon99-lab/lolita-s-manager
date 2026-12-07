@@ -121,8 +121,9 @@ document.addEventListener('DOMContentLoaded', () => {
         modalGroups.innerHTML = groups.map((group, groupIndex) => {
             const maximum = Number.parseInt(group.maximo_selecciones, 10) || 1;
             const required = Number.parseInt(group.minimo_selecciones, 10) > 0;
-            const inputType = maximum === 1 ? 'radio' : 'checkbox';
-            const help = maximum === 1 ? 'Elige una opción' : `Elige hasta ${maximum} opciones`;
+            const addOns = group.codigo === 'product_add_ons';
+            const inputType = maximum === 1 && !addOns ? 'radio' : 'checkbox';
+            const help = addOns ? 'Opcional' : maximum === 1 ? 'Elige una opción' : `Elige hasta ${maximum} opciones`;
             return `<fieldset class="sales-option-group" data-max="${maximum}">
                 <legend><span>${escapeHtml(group.nombre)}</span><small>${help}${required ? ' · Obligatorio' : ''}</small></legend>
                 <div class="sales-option-grid">${group.opciones.map((choice) => {

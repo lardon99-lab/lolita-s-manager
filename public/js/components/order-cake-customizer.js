@@ -79,7 +79,7 @@
                 label.className = 'order-cake-option';
                 const input = document.createElement('input');
                 input.className = 'form-check-input';
-                input.type = Number(group.maximo_selecciones) === 1 ? 'radio' : 'checkbox';
+                input.type = group.codigo !== 'product_add_ons' && Number(group.maximo_selecciones) === 1 ? 'radio' : 'checkbox';
                 input.name = `draft-group-${group.id_grupo}`;
                 input.value = option.id_opcion;
                 input.dataset.surcharge = option.recargo;

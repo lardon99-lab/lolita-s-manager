@@ -446,6 +446,34 @@
     padding: 0.9rem;
 }
 
+.product-add-ons > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.product-add-ons > summary::-webkit-details-marker { display: none; }
+.product-add-ons[open] > summary .fa-chevron-down { transform: rotate(180deg); }
+
+.product-add-ons__tariff {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0.5rem;
+}
+
+.product-add-ons__tariff .btn { min-height: 44px; overflow-wrap: anywhere; }
+
+.product-add-ons__row {
+    grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 0.4fr) 42px;
+}
+
+@media (max-width: 575.98px) {
+    .product-add-ons .product-add-ons__row {
+        grid-template-columns: minmax(0, 1fr) 42px;
+    }
+
+    .product-add-ons .cake-option-row__price { grid-column: 1; }
+}
+
 .cake-image-switch {
     min-height: 42px;
     padding-top: 0.5rem;

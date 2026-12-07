@@ -6,7 +6,7 @@ $receiptPageUrl = static fn (int $page): string => 'index.php?' . http_build_que
 <section class="app-panel mt-3 overflow-hidden" id="pagos-electronicos" aria-labelledby="paymentReceiptsTitle">
     <header class="p-3 px-md-4 border-bottom">
         <h3 class="h6 fw-bold mb-1" id="paymentReceiptsTitle"><i class="fa-solid fa-receipt me-2 text-primary" aria-hidden="true"></i>Cobros con tarjeta y transferencia</h3>
-        <p class="small text-muted mb-0">Consulta los importes y referencias registrados por el personal.</p>
+        <p class="small text-muted mb-0">Consulta el terminal de los cobros con tarjeta y la referencia de las transferencias.</p>
     </header>
     <?php if ($paymentReceipts['rows'] === []): ?>
         <p class="p-3 text-center text-muted mb-0">No hay cobros con tarjeta ni transferencia en esta página.</p>
@@ -29,11 +29,13 @@ $receiptPageUrl = static fn (int $page): string => 'index.php?' . http_build_que
                         <td data-label="Sucursal / Operador"><div><?= e($receipt['nombre_sucursal']) ?></div><small class="text-muted"><?= e($receipt['operador']) ?></small></td>
                         <td data-label="Registro"><?= e(date('d/m/Y g:i a', strtotime($receipt['fecha']))) ?></td>
                         <td data-label="Comprobante">
-                            <?php if ($receipt['referencia'] !== null): ?>
-                                <div class="fw-semibold text-break"><?= e($receipt['referencia']) ?></div>
-                                <?php if ($receipt['terminal'] !== null && $receipt['fecha_comprobante'] !== null): ?>
-                                    <small class="text-muted text-break"><?= e($receipt['terminal']) ?> · <?= e(date('d/m/Y', strtotime($receipt['fecha_comprobante']))) ?></small>
+                            <?php if ($receipt['terminal'] !== null): ?>
+                                <div class="fw-semibold text-break">Terminal <?= e($receipt['terminal']) ?></div>
+                                <?php if ($receipt['referencia'] !== null): ?>
+                                    <small class="text-muted text-break"><?= e($receipt['referencia']) ?> · <?= e(date('d/m/Y', strtotime($receipt['fecha_comprobante']))) ?></small>
                                 <?php endif; ?>
+                            <?php elseif ($receipt['referencia'] !== null): ?>
+                                <div class="fw-semibold text-break"><?= e($receipt['referencia']) ?></div>
                             <?php else: ?>
                                 <span class="small text-muted">Sin comprobante registrado</span>
                             <?php endif; ?>

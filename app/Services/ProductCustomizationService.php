@@ -60,7 +60,7 @@ final class ProductCustomizationService
     {
         Auth::requirePermission('products.manage');
         $productId = Validator::positiveInt($input['id_producto'] ?? null, 'producto');
-        $this->requireProductAccess($productId);
+        $productType = $this->requireProductAccess($productId);
         try {
             $decoded = json_decode((string) ($input['configuracion'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
@@ -70,7 +70,7 @@ final class ProductCustomizationService
             throw new InvalidArgumentException('La configuracion del producto no es valida.');
         }
 
-        $configuration = $this->validateConfiguration($decoded);
+        $configuration = $this->validateConfiguration($decoded, $productType);
         $startedTransaction = !$this->db->inTransaction();
         if ($startedTransaction) $this->db->beginTransaction();
         try {
@@ -124,18 +124,23 @@ final class ProductCustomizationService
         }
     }
 
-    private function validateConfiguration(array $groups): array
+    private function validateConfiguration(array $groups, string $productType): array
     {
         $result = [];
         $groupNames = [];
         $optionTotal = 0;
         foreach ($groups as $group) {
             if (!is_array($group)) throw new InvalidArgumentException('Uno de los grupos no es valido.');
-            $name = Validator::text($group['nombre'] ?? '', 'grupo', 50);
             $code = trim((string) ($group['codigo'] ?? ''));
+            $isAddOns = $code === ProductAddOns::CODE;
+            if ($isAddOns && !ProductAddOns::supports($productType)) {
+                throw new InvalidArgumentException('Los adicionales están disponibles para pasteles y panadería u otros.');
+            }
+            $name = $isAddOns ? ProductAddOns::NAME : Validator::text($group['nombre'] ?? '', 'grupo', 50);
             if ($code !== '' && !in_array($code, [
                 'cake_flavor', 'cake_filling', 'cake_covering',
                 'shake_fruit', 'shake_milk', 'drink_milk', 'drink_flavoring',
+                ProductAddOns::CODE,
             ], true)) {
                 throw new InvalidArgumentException('El tipo de grupo no es valido.');
             }
@@ -148,26 +153,25 @@ final class ProductCustomizationService
             $optionTotal += count($options);
             if ($optionTotal > 50) throw new InvalidArgumentException('La configuracion excede el limite de opciones.');
 
-            $maximum = Validator::intRange($group['maximo'] ?? 1, "máximo de selecciones de {$name}", 1, count($options));
-            $minimum = !empty($group['obligatorio']) ? 1 : 0;
-            $included = Validator::intRange($group['selecciones_incluidas'] ?? 0, "selecciones incluidas de {$name}", 0, $maximum);
-            $extraSurcharge = Validator::intRange($group['recargo_seleccion_extra'] ?? 0, 'recargo por selección adicional', 0, 1000000);
+            $maximum = $isAddOns ? count($options) : Validator::intRange($group['maximo'] ?? 1, "máximo de selecciones de {$name}", 1, count($options));
+            $minimum = !$isAddOns && !empty($group['obligatorio']) ? 1 : 0;
+            $included = $isAddOns ? 0 : Validator::intRange($group['selecciones_incluidas'] ?? 0, "selecciones incluidas de {$name}", 0, $maximum);
+            $extraSurcharge = $isAddOns ? 0 : Validator::intRange($group['recargo_seleccion_extra'] ?? 0, 'recargo por selección adicional', 0, 1000000);
             $optionNames = [];
             $validatedOptions = [];
             $defaultCount = 0;
             foreach ($options as $option) {
                 if (!is_array($option)) throw new InvalidArgumentException("Una opcion de {$name} no es valida.");
-                $optionName = Validator::text($option['nombre'] ?? '', 'opcion', 80);
-                $optionKey = mb_strtolower($optionName);
+                $validated = $isAddOns ? ProductAddOns::validateOption($option, $productType) : [
+                    'nombre' => Validator::text($option['nombre'] ?? '', 'opcion', 80),
+                    'recargo' => Validator::intRange($option['recargo'] ?? 0, 'recargo', 0, 1000000),
+                    'predeterminada' => !empty($option['predeterminada']),
+                ];
+                $optionKey = $isAddOns ? ProductAddOns::nameKey($validated['nombre']) : mb_strtolower($validated['nombre']);
                 if (isset($optionNames[$optionKey])) throw new InvalidArgumentException("Hay opciones repetidas en {$name}.");
                 $optionNames[$optionKey] = true;
-                $isDefault = !empty($option['predeterminada']);
-                if ($isDefault) $defaultCount++;
-                $validatedOptions[] = [
-                    'nombre' => $optionName,
-                    'recargo' => Validator::intRange($option['recargo'] ?? 0, 'recargo', 0, 1000000),
-                    'predeterminada' => $isDefault,
-                ];
+                if ($validated['predeterminada']) $defaultCount++;
+                $validatedOptions[] = $validated;
             }
             if ($defaultCount > $maximum) throw new InvalidArgumentException("El grupo {$name} tiene demasiadas opciones predeterminadas.");
             $result[] = [
@@ -183,14 +187,20 @@ final class ProductCustomizationService
         return $result;
     }
 
-    private function requireProductAccess(int $productId): void
+    private function requireProductAccess(int $productId): string
     {
-        $stmt = $this->db->prepare("SELECT id_sucursal FROM producto_sucursales WHERE id_producto = ? AND estado = 'Activo'");
+        $stmt = $this->db->prepare(
+            "SELECT ps.id_sucursal, p.tipo_producto
+             FROM producto_sucursales ps JOIN productos p ON p.id_producto = ps.id_producto
+             WHERE ps.id_producto = ? AND ps.estado = 'Activo'"
+        );
         $stmt->execute([$productId]);
-        $branches = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $branches = array_map('intval', array_column($rows, 'id_sucursal'));
         $allowed = Auth::allowedBranches('products.manage');
         if ($branches === [] || ($allowed !== null && array_diff($branches, $allowed) !== [])) {
             throw new InvalidArgumentException('No puedes modificar este producto.');
         }
+        return (string) $rows[0]['tipo_producto'];
     }
 }

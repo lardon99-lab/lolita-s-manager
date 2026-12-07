@@ -13,7 +13,7 @@ final class PaymentRecorder
     public function __construct(private PDO $db) {}
 
     /**
-     * Reserva la referencia dentro de la misma transacción que guarda el pago.
+     * Reserva el intento dentro de la misma transacción que guarda el pago.
      * Un reintento idéntico recupera los identificadores del pago ya registrado.
      *
      * @return array{id_comprobante:int,id_venta:?int,id_pago:?int,id_pedido:?int}
@@ -23,20 +23,23 @@ final class PaymentRecorder
         $table = $this->receiptTable($payment->method);
         $card = $payment->method === 'Tarjeta';
         $columns = $card ? 'id_sucursal, terminal, fecha_operacion, referencia' : 'id_sucursal, referencia';
-        $placeholders = $card ? '?, ?, ?, ?' : '?, ?';
+        $placeholders = $card ? '?, ?, CURRENT_DATE, ?' : '?, ?';
         $receipt = $card
-            ? [$branchId, $payment->terminal, $payment->date, $payment->reference]
+            ? [$branchId, $payment->terminal]
             : [$branchId, $payment->reference];
         $attempt = hash('sha256', serialize([$operation, $userId, $payment->attempt]));
         $fingerprint = hash('sha256', serialize([$receipt, $payment->amount, $payload]));
+        // El identificador del intento ocupa la referencia obligatoria del esquema de tarjeta.
+        $receiptValues = $card ? [...$receipt, $attempt] : $receipt;
         $insert = $this->db->prepare(
             "INSERT INTO $table ($columns, monto, intento_hash, solicitud_hash)
              VALUES ($placeholders, ?, ?, ?) ON DUPLICATE KEY UPDATE id_comprobante = id_comprobante"
         );
-        $insert->execute([...$receipt, $payment->amount, $attempt, $fingerprint]);
+        $insert->execute([...$receiptValues, $payment->amount, $attempt, $fingerprint]);
 
+        $legacyCardFields = $card ? ', c.fecha_operacion, NULLIF(c.referencia, c.intento_hash) AS referencia_externa' : '';
         $select = $this->db->prepare(
-            "SELECT c.id_comprobante, c.solicitud_hash, c.id_venta, c.id_pago, pp.id_pedido
+            "SELECT c.id_comprobante, c.solicitud_hash, c.id_venta, c.id_pago, pp.id_pedido$legacyCardFields
              FROM $table c
              LEFT JOIN pagos_pedido pp ON pp.id_pago = c.id_pago
              WHERE c.intento_hash = ?
@@ -44,6 +47,10 @@ final class PaymentRecorder
         );
         $select->execute([$attempt]);
         $record = $select->fetch(PDO::FETCH_ASSOC);
+        if ($card && isset($record['referencia_externa'])) {
+            $legacyReceipt = [...$receipt, $record['fecha_operacion'], $record['referencia_externa']];
+            $fingerprint = hash('sha256', serialize([$legacyReceipt, $payment->amount, $payload]));
+        }
         if (!$record || !hash_equals($record['solicitud_hash'], $fingerprint)) {
             throw new InvalidArgumentException('El comprobante o intento ya está registrado. Revisa el historial antes de intentar cobrar de nuevo.');
         }

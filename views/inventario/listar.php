@@ -442,6 +442,8 @@
                             <p class="text-muted small mb-0">Agrega los sabores, rellenos y cubiertas disponibles para este pastel.</p>
                         </div>
                         <div id="newProductCustomizationGroups" class="cake-option-groups"></div>
+                        <div class="mt-3" data-product-add-ons="pastel"
+                             data-cake-tariff="<?= e(json_encode(\App\Services\ProductAddOns::CAKE_TARIFF, JSON_THROW_ON_ERROR)) ?>"></div>
 
                         <section class="cake-design-policy mt-3">
                             <div class="form-check form-switch mb-3">
@@ -470,6 +472,7 @@
                             <textarea name="observaciones" class="form-control border-0 bg-light rounded-4" placeholder="Observaciones" style="min-height:100px"></textarea>
                             <label class="text-muted">Observaciones adicionales</label>
                         </div>
+                        <div class="mt-3" data-product-add-ons="panaderia"></div>
                     </div>
 
                     <div class="form-section-card mb-3" id="camposBebida" hidden>
@@ -487,7 +490,7 @@
                                     <?php endif; ?>
                                 <?php endforeach; ?>
                             </select>
-                            <a class="small d-inline-block mt-2" href="index.php?view=catalogo#suppliesTab">¿Falta un vaso? Créalo desde Catálogo.</a>
+                            <a class="small d-inline-block mt-2" href="index.php?view=catalogo&amp;nuevo_vaso=1#suppliesTab">Crear tipo de vaso</a>
                         </div>
 
                         <div class="beverage-customization mt-3">
@@ -559,7 +562,7 @@
                                         <?php endif; ?>
                                     <?php endforeach; ?>
                                 </select>
-                                <a class="small d-inline-block mt-2" href="index.php?view=catalogo#suppliesTab">¿Falta un vaso? Créalo desde Catálogo.</a>
+                                <a class="small d-inline-block mt-2" href="index.php?view=catalogo&amp;nuevo_vaso=1#suppliesTab">Crear tipo de vaso</a>
                             </div>
                             <div class="col-12">
                                 <label class="small text-muted fw-bold mb-1" for="shakeFruits">Frutas disponibles</label>
@@ -649,5 +652,6 @@ if (\App\Security\Auth::hasPermission('inventory.adjust')) {
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25"></script>
 <script src="js/components/cake-configuration-editor.js?v=<?= filemtime(__DIR__ . '/../../public/js/components/cake-configuration-editor.js') ?>"></script>
+<script src="js/components/product-add-ons-editor.js?v=<?= filemtime(__DIR__ . '/../../public/js/components/product-add-ons-editor.js') ?>"></script>
 <script src="js/views/inventario.js?v=<?= filemtime(__DIR__ . '/../../public/js/views/inventario.js') ?>"></script>
 <script src="js/components/supply-restock.js?v=<?= filemtime(__DIR__ . '/../../public/js/components/supply-restock.js') ?>"></script>

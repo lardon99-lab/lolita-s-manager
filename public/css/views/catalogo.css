@@ -3,16 +3,6 @@
     min-width: 0;
 }
 
-.catalog-header__action {
-    flex: 0 0 auto;
-}
-
-.catalog-header__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .6rem;
-}
-
 .catalog-tabs .nav-link {
     min-height: 44px;
     font-weight: 600;
@@ -297,14 +287,8 @@
         font-size: .82rem;
     }
 
-    .catalog-header__action,
     .catalog-category-add {
         width: 100%;
-    }
-
-    .catalog-header__actions {
-        width: 100%;
-        flex-direction: column;
     }
 
     .catalog-tabs {

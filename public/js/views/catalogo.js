@@ -173,6 +173,8 @@ function initializeCustomizationEditor() {
     if (!modalElement || !form || !groupsContainer) return;
     const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
     const editor = ProductCustomizationEditor.create(groupsContainer);
+    const addOnsContainer = document.getElementById('catalogProductAddOns');
+    const addOnsEditor = ProductAddOnsEditor.create(addOnsContainer);
     const productId = document.getElementById('customizationProductId');
     const designPrice = form.elements.recargo_diseno;
     const designField = document.getElementById('customizationDesignPriceField');
@@ -186,6 +188,8 @@ function initializeCustomizationEditor() {
         designField.hidden = true;
         submit.disabled = true;
         addGroup.disabled = true;
+        addOnsContainer.hidden = true;
+        addOnsEditor.setOptions([], '');
         editor.setLoading();
         modal.show();
         try {
@@ -193,7 +197,12 @@ function initializeCustomizationEditor() {
             const data = await response.json();
             if (!response.ok || data.status !== 'success') throw new Error(data.message || 'No fue posible cargar las opciones.');
             if (productId.value !== button.dataset.id) return;
-            editor.setGroups(data.configuracion || []);
+            const groups = data.configuracion || [];
+            const type = button.dataset.productType;
+            addOnsContainer.hidden = !['pastel', 'panaderia'].includes(type);
+            const addOns = groups.find((group) => group.codigo === ProductAddOnsEditor.code);
+            addOnsEditor.setOptions(addOns?.opciones || [], type);
+            editor.setGroups(groups.filter((group) => group !== addOns));
             designField.hidden = !data.diseno?.permite_diseno;
             designPrice.disabled = designField.hidden;
             if (!designPrice.disabled) designPrice.value = String(Number(data.diseno.recargo_diseno));
@@ -212,7 +221,10 @@ function initializeCustomizationEditor() {
         event.preventDefault();
         if (submit.disabled) return;
         const body = new FormData(form);
-        body.set('configuracion', JSON.stringify(editor.getGroups()));
+        const groups = editor.getGroups();
+        const addOns = addOnsContainer.hidden ? null : addOnsEditor.getGroup();
+        if (addOns) groups.push(addOns);
+        body.set('configuracion', JSON.stringify(groups));
         submitCatalog('guardar_personalizacion', body);
     });
 }

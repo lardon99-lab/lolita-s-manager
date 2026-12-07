@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Http\Input;
 
-use App\Http\Validator;
 use InvalidArgumentException;
 
 final class PaymentReceiptInput
@@ -11,8 +10,7 @@ final class PaymentReceiptInput
     public function __construct(
         public string $method,
         public ?string $terminal,
-        public ?string $date,
-        public string $reference,
+        public ?string $reference,
         public string $amount,
         public string $attempt
     ) {}
@@ -22,15 +20,7 @@ final class PaymentReceiptInput
         if (!in_array($method, ['Tarjeta', 'Transferencia'], true)) return null;
         $card = $method === 'Tarjeta';
         $suffix = $card ? 'tarjeta' : 'transferencia';
-        $terminal = $date = null;
-        if ($card) {
-            $rawDate = $input['fecha_tarjeta'] ?? null;
-            $date = Validator::date(is_string($rawDate) ? $rawDate : '', 'fecha del comprobante');
-            if ($date > date('Y-m-d')) {
-                throw new InvalidArgumentException('La fecha del comprobante no puede ser futura.');
-            }
-            $terminal = self::code($input['terminal_tarjeta'] ?? null, 'identificador de terminal', 32, true);
-        }
+        $terminal = $card ? self::code($input['terminal_tarjeta'] ?? null, 'número de terminal', 32, true) : null;
 
         $rawAmount = $input['monto_' . $suffix] ?? null;
         $amount = is_string($rawAmount) ? str_replace(',', '.', trim($rawAmount)) : '';
@@ -45,8 +35,7 @@ final class PaymentReceiptInput
         return new self(
             $method,
             $terminal,
-            $date,
-            self::code($input['referencia_' . $suffix] ?? null, 'referencia de la operación', 64, $card),
+            $card ? null : self::code($input['referencia_transferencia'] ?? null, 'referencia de la operación', 64, false),
             number_format((float) $amount, 2, '.', ''),
             $attempt
         );

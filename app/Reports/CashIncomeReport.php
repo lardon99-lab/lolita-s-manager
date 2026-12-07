@@ -52,7 +52,8 @@ final class CashIncomeReport
                     COALESCE(NULLIF(u.nombre_real, ''), u.nombre_usuario) AS operador,
                     COALESCE(cv.terminal, cp.terminal) AS terminal,
                     COALESCE(cv.fecha_operacion, cp.fecha_operacion) AS fecha_comprobante,
-                    COALESCE(cv.referencia, cp.referencia, tv.referencia, tp.referencia) AS referencia
+                    COALESCE(NULLIF(cv.referencia, cv.intento_hash), NULLIF(cp.referencia, cp.intento_hash),
+                             tv.referencia, tp.referencia) AS referencia
              FROM ($sources) i
              JOIN sucursales s ON s.id_sucursal = i.id_sucursal
              JOIN usuarios u ON u.id_usuario = i.id_usuario

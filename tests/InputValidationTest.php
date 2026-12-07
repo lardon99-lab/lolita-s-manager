@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Http\Input\ClientInput;
 use App\Http\Input\ProductInput;
 use App\Http\Input\ReportFilters;
+use App\Services\ProductAddOns;
 use PHPUnit\Framework\TestCase;
 
 final class InputValidationTest extends TestCase
@@ -26,6 +27,39 @@ final class InputValidationTest extends TestCase
             'precio_base' => '10',
             'id_sucursal' => ['1'],
         ]);
+    }
+
+    public function testCakeTariffNormalizesPresetNameAndUsesTheSelectedWholePrice(): void
+    {
+        self::assertSame(
+            ['nombre' => 'Perlas de azúcar', 'recargo' => 110, 'predeterminada' => false],
+            ProductAddOns::validateOption(['nombre' => ' PERLAS DE AZUCAR ', 'recargo' => '110', 'predeterminada' => true], 'pastel')
+        );
+    }
+
+    /** @dataProvider invalidCakeAddOnPrices */
+    public function testCakeTariffRejectsAnInvalidPresetPrice(string $name, string $price): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        ProductAddOns::validateOption(['nombre' => $name, 'recargo' => $price], 'pastel');
+    }
+
+    public static function invalidCakeAddOnPrices(): array
+    {
+        return [
+            ['Topper o nombre', '59'],
+            ['Perlas de azúcar', '99'],
+            ['Perlas de azúcar', '121'],
+            ['Perlas de azúcar', '110.5'],
+        ];
+    }
+
+    public function testBakeryAddOnAcceptsAProductSpecificPrice(): void
+    {
+        self::assertSame(
+            ['nombre' => 'Chocolate extra', 'recargo' => 25, 'predeterminada' => false],
+            ProductAddOns::validateOption(['nombre' => ' Chocolate  extra ', 'recargo' => '25'], 'panaderia')
+        );
     }
 
     public function testReportFiltersUseStrictBranchAndDateRange(): void

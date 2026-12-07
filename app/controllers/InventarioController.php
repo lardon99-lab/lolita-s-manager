@@ -310,7 +310,7 @@ class InventarioController {
                 }
 
                 $configuration = [];
-                if ($tipo_producto === 'pastel') {
+                if (\App\Services\ProductAddOns::supports($tipo_producto)) {
                     $configuration = json_decode((string) ($_POST['configuracion'] ?? '[]'), true, 32, JSON_THROW_ON_ERROR);
                 } elseif ($tipo_producto === 'bebida') {
                     $configuration = BeverageCustomizationFactory::fromInput($_POST);

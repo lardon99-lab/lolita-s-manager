@@ -1,5 +1,3 @@
-const pastelRadio = document.getElementById('tipoPastel');
-const panaderiaRadio = document.getElementById('tipoPanaderia');
 const typeRadios = Array.from(document.querySelectorAll('input[name="tipo_producto"]'));
 const camposPastel = document.getElementById('camposPastel');
 const camposPanaderia = document.getElementById('camposPanaderia');
@@ -9,6 +7,13 @@ const newProductCustomizationContainer = document.getElementById('newProductCust
 const newProductCustomizationEditor = newProductCustomizationContainer
     ? CakeConfigurationEditor.create(newProductCustomizationContainer)
     : null;
+const newProductAddOns = new Map();
+document.querySelectorAll('[data-product-add-ons]').forEach((element) => {
+    const type = element.dataset.productAddOns;
+    const editor = ProductAddOnsEditor.create(element);
+    editor.setOptions([], type);
+    newProductAddOns.set(type, editor);
+});
 const allowCakeDesign = document.getElementById('allowCakeDesign');
 const cakeDesignPolicyFields = document.getElementById('cakeDesignPolicyFields');
 const beverageAllowMilk = document.getElementById('beverageAllowMilk');
@@ -84,6 +89,7 @@ function actualizarVistaTipoProducto() {
         input.disabled = type === 'bebida' || type === 'batido';
         input.closest('.col-12')?.classList.toggle('opacity-50', input.disabled);
     });
+    newProductAddOns.get(type)?.sync();
     syncBeverageOptions();
 }
 
@@ -108,7 +114,11 @@ beverageAllowFlavoring?.addEventListener('change', syncBeverageOptions);
 document.getElementById('formNuevoProducto').addEventListener('submit', function(e) {
     e.preventDefault();
     const formData = new FormData(this);
-    formData.set('configuracion', JSON.stringify(pastelRadio?.checked ? newProductCustomizationEditor?.getGroups() || [] : []));
+    const type = formData.get('tipo_producto');
+    const groups = type === 'pastel' ? newProductCustomizationEditor?.getGroups() || [] : [];
+    const addOns = newProductAddOns.get(type)?.getGroup();
+    if (addOns) groups.push(addOns);
+    formData.set('configuracion', JSON.stringify(groups));
 
     Swal.fire({
         title: 'Procesando...',

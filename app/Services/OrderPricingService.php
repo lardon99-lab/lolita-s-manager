@@ -64,7 +64,10 @@ final class OrderPricingService
             foreach ($optionQuery->fetchAll(PDO::FETCH_ASSOC) as $option) $available[(int) $option['id_opcion']] = $option;
 
             $rawSelected = is_array($line['opciones'] ?? null) ? $line['opciones'] : [];
-            $selectedIds = array_values(array_unique(array_map('intval', $rawSelected)));
+            $selectedIds = array_unique(array_map(
+                static fn ($id): int => Validator::positiveInt($id, 'opción seleccionada'),
+                $rawSelected
+            ));
             $pricedOptions = [];
             $surcharge = 0.0;
             foreach ($selectedIds as $optionId) {

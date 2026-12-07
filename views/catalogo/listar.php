@@ -23,12 +23,6 @@ $cakeSpecifications = static function (array $product): ?string {
             <p class="app-page-header__subtitle">Administra los productos y tipos de vaso compartidos por tus sucursales.</p>
             </div>
         </div>
-        <div class="app-page-header__actions catalog-header__actions">
-            <?php if ($canManageSupplies): ?>
-            <button class="btn btn-outline-primary catalog-header__action" type="button" data-bs-toggle="modal" data-bs-target="#newSupplyModal"><i class="fa-solid fa-glass-water me-2" aria-hidden="true"></i>Nuevo tipo de vaso</button>
-            <?php endif; ?>
-            <a class="btn btn-primary catalog-header__action" href="index.php?view=inventario"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Nuevo producto</a>
-        </div>
     </header>
 
     <nav class="inventory-tabs catalog-tabs catalog-tabs--<?= $catalogTabCount ?>" aria-label="Secciones del catálogo">
@@ -80,7 +74,7 @@ $cakeSpecifications = static function (array $product): ?string {
                             <td><span class="badge catalog-product-state <?= $producto['estado'] === 'Activo' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= e($producto['estado']) ?></span></td>
                             <td class="text-end text-nowrap">
                                 <button class="btn btn-sm btn-outline-primary js-edit-product" type="button" title="Editar" data-product='<?= $productJson ?>'><i class="fa-solid fa-pen"></i></button>
-                                <button class="btn btn-sm btn-outline-success js-customize-product" type="button" title="Personalizaciones" data-id="<?= (int) $producto['id_producto'] ?>" data-name="<?= e($producto['nombre_producto']) ?>"><i class="fa-solid fa-sliders"></i><span class="visually-hidden">Configurar personalizaciones</span></button>
+                                <button class="btn btn-sm btn-outline-success js-customize-product" type="button" title="Personalizaciones" data-id="<?= (int) $producto['id_producto'] ?>" data-name="<?= e($producto['nombre_producto']) ?>" data-product-type="<?= e($producto['tipo_producto']) ?>"><i class="fa-solid fa-sliders"></i><span class="visually-hidden">Configurar personalizaciones</span></button>
                                 <button class="btn btn-sm btn-outline-secondary js-state-product" type="button" title="Cambiar estado" data-id="<?= (int) $producto['id_producto'] ?>" data-state="<?= $producto['estado'] === 'Activo' ? 'Inactivo' : 'Activo' ?>"><i class="fa-solid fa-power-off"></i></button>
                             </td>
                         </tr>
@@ -108,7 +102,7 @@ $cakeSpecifications = static function (array $product): ?string {
                         </dl>
                         <div class="catalog-mobile-item__actions">
                             <button class="btn btn-outline-primary js-edit-product" type="button" data-product='<?= $productJson ?>'><i class="fa-solid fa-pen me-2"></i>Editar</button>
-                            <button class="btn btn-outline-success js-customize-product" type="button" data-id="<?= (int) $producto['id_producto'] ?>" data-name="<?= e($producto['nombre_producto']) ?>"><i class="fa-solid fa-sliders me-2"></i>Opciones</button>
+                            <button class="btn btn-outline-success js-customize-product" type="button" data-id="<?= (int) $producto['id_producto'] ?>" data-name="<?= e($producto['nombre_producto']) ?>" data-product-type="<?= e($producto['tipo_producto']) ?>"><i class="fa-solid fa-sliders me-2"></i>Opciones</button>
                             <button class="btn btn-outline-secondary js-state-product" type="button" data-id="<?= (int) $producto['id_producto'] ?>" data-state="<?= $producto['estado'] === 'Activo' ? 'Inactivo' : 'Activo' ?>"><i class="fa-solid fa-power-off me-2"></i><?= $producto['estado'] === 'Activo' ? 'Desactivar' : 'Activar' ?></button>
                         </div>
                     </article>
@@ -229,6 +223,8 @@ $cakeSpecifications = static function (array $product): ?string {
                         <input class="form-control" id="customizationDesignPrice" name="recargo_diseno" type="number" min="0" max="1000000" step="1" inputmode="numeric" required disabled>
                     </div>
                     <div id="customizationGroups" class="customization-groups"></div>
+                    <div id="catalogProductAddOns" class="mt-3" hidden
+                         data-cake-tariff="<?= e(json_encode(\App\Services\ProductAddOns::CAKE_TARIFF, JSON_THROW_ON_ERROR)) ?>"></div>
                     <button class="btn btn-outline-primary w-100 mt-3" id="addCustomizationGroup" type="button"><i class="fa-solid fa-plus me-2"></i>Agregar grupo</button>
                 </div>
                 <div class="modal-footer">
@@ -309,4 +305,5 @@ $cakeSpecifications = static function (array $product): ?string {
 <link rel="stylesheet" href="css/views/catalogo.css?v=<?= filemtime(__DIR__ . '/../../public/css/views/catalogo.css') ?>">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25"></script>
 <script src="js/components/product-customization-editor.js?v=<?= filemtime(__DIR__ . '/../../public/js/components/product-customization-editor.js') ?>"></script>
+<script src="js/components/product-add-ons-editor.js?v=<?= filemtime(__DIR__ . '/../../public/js/components/product-add-ons-editor.js') ?>"></script>
 <script src="js/views/catalogo.js?v=<?= filemtime(__DIR__ . '/../../public/js/views/catalogo.js') ?>"></script>
